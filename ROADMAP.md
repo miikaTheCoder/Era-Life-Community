@@ -223,6 +223,8 @@ M2 carries already committed school attendance and incidents into the yearly dia
 retaining other personal events and preventing duplicate entries. Focused checks
 pass, and graphical age-nine save/cold Continue preserves the actual school diary.
 The final cumulative council approves M1 + M2, all three members PASS 8/10.
-Next: review the unmerged task PR, investigate the retained annual stall, then
-continue ordinary lifetime play. Full lifetime, inheritance, Portrait and browser acceptance
+Next: open the reviewed task branch PR, then investigate the retained annual
+stall and continue ordinary lifetime play. The branch is pushed to the fork, but
+T3 PR creation targets upstream and fails with `head invalid`; see LOOP.md.
+No PR has been created or merged. Full lifetime, inheritance, Portrait and browser acceptance
 remain open. Reconcile this record into Portrait during its coordinated port.
