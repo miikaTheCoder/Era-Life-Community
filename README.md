@@ -45,6 +45,16 @@ for tested source commits, preserved fixtures, and device limitations.
 See the [roadmap](ROADMAP.md) for the essential work queue, completion criteria,
 and the next bounded task. Reliability and a complete life come before more content.
 
+## Making friends at school
+
+In a child-led life, ordinary Age Up now applies the existing guardian school
+plan when school begins. Open **School > Social**, choose a classmate's profile,
+and select **Befriend**. They can accept or refuse. An accepted childhood
+friendship can begin **The Promise at the Gate** in Pending Situations; later
+chapters remember the same person. School plans, attendance and known classmates
+are retained through Save/Continue. When you control the parent, their school
+choice remains yours. Education availability still follows the world's rules.
+
 ## Working on the code
 
 Agents: start with [AGENTS.md](AGENTS.md) and the

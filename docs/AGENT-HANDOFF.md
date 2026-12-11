@@ -24,6 +24,15 @@ and approval records. This roadmap task does not include or certify them. Portra
 also has uncommitted documentation; reconcile the shared plan during its next
 coordinated port without overwriting those changes.
 
+## Playable childhood work, 2026-12-11
+
+`codex/playable-childhood` starts from desktop `233dc84` in an isolated checkout.
+It repairs the ordinary school-to-friendship route and retains school/classmate
+state in compact saves. The original desktop and Portrait work remain untouched.
+See [the current loop tracker](../LOOP.md) and [R17 record](../ROADMAP.md#r17-playable-childhood-2026-12-11)
+for verification and council status. Do not treat this bounded childhood slice
+as full lifetime, phone, browser or release acceptance.
+
 ## Start here
 
 **Desktop and browser `main` is the default for new tasks.** Use `portrait` only for phone

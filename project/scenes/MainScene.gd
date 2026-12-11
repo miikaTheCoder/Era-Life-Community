@@ -34168,6 +34168,9 @@ func _hide_action_result_popup() -> void:
 	var return_surface_restored: bool = (
 		_restore_action_result_return_surface_authority()
 	)
+	if not has_followup:
+		# A relationship result may have changed the cached profile while hidden.
+		_restore_relationship_profile_after_action_result_if_needed()
 	var reconcile_payload: Dictionary = {
 		"source": "action_result_popup_closed",
 		"return_surface_restored": return_surface_restored,
@@ -151966,15 +151969,6 @@ func _checkpoint_resume_world_seed_ui_lens_key(
 	if era_name == "":
 		era_name = "unknown_era"
 
-	var year_value: int = int(
-		resume_contract.get(
-			"year",
-			first_frame.get(
-				"year",
-				-999999
-			)
-		)
-	)
 	var epoch: int = int(
 		get_meta(
 			"world_seed_ui_lens_epoch",
@@ -151982,10 +151976,10 @@ func _checkpoint_resume_world_seed_ui_lens_key(
 		)
 	)
 
-	return "world_lens:%d|era:%s|year:%d" % [
+	# Checkpoint chassis and live decks share the same renderer lifetime.
+	return "renderer:%d|era:%s" % [
 		epoch,
-		era_name,
-		year_value
+		era_name
 	]
 func _ensure_checkpoint_era_background_fill_shell() -> void:
 	var ui_root:= self as Control
@@ -185673,6 +185667,24 @@ func _deferred_run_age_up_from_button() -> void:
 	# Calling the same working pattern here.
 	call_deferred("_persist_runtime_hud_visibility_snapshot", "age_up_complete")
 	call_deferred("_sync_runtime_floating_hud_layering")
+	# Visible age commits before attendance. Observe the existing annual tail
+	# before refreshing school, without delaying the input frame.
+	call_deferred("_refresh_school_hub_after_year_tail", gs, actor_id, gs.year)
+
+
+func _refresh_school_hub_after_year_tail(source_state: GameState, actor_id: int, year_value: int) -> void:
+	if gs != source_state or gs == null or gs.player == null or gs.player.id != actor_id or gs.year != year_value or not gs.player.alive:
+		return
+	if bool(gs.scenario_state.get("age_up_tail_runtime_pending", false)):
+		var tree := get_tree()
+		if tree != null:
+			var callback := Callable(self, "_refresh_school_hub_after_year_tail").bind(source_state, actor_id, year_value)
+			if tree.process_frame.is_connected(callback):
+				tree.process_frame.disconnect(callback)
+			tree.process_frame.connect(callback, CONNECT_ONE_SHOT)
+		return
+	_request_school_hub_panel_contract_by_actor_id(actor_id, school_hub_active_section_id,
+		false, "school_year_completed", false)
 
 
 func _on_life_button_pressed():
@@ -194545,7 +194557,8 @@ func _show_relationship_profile_popup(
 	_on_relationship_hub_full_profile_pressed(
 		target_id,
 		target,
-		profile_contract
+		profile_contract,
+		relationship_profile_return_context
 	)
 func _relationship_profile_prepared_switch_packet_for_target_id(
 	target_id: int,
@@ -200067,6 +200080,12 @@ func _on_relationship_profile_panel_action_requested(
 	action_id: String,
 	target_id: int
 ) -> void:
+	if action_id in ["Befriend", "Unfriend"]:
+		if gs == null or gs.player == null or not is_instance_valid(relationship_profile_panel):
+			return
+		var shown: Dictionary = relationship_profile_panel.active_contract
+		if int(shown.get("actor_id", -1)) != int(gs.player.id) or int(shown.get("target_id", -1)) != target_id:
+			return
 	relationships_browser_selected_id = (
 		target_id
 	)
@@ -200075,6 +200094,14 @@ func _on_relationship_profile_panel_action_requested(
 		action_id,
 		target_id
 	)
+# Renderer nodes belong to the actor in this world and era. Yearly contract
+# revisions refresh their contents while a player can still be using the tab.
+func _resident_renderer_lens_key() -> String:
+	return "renderer:%d|era:%s" % [
+		int(get_meta("world_seed_ui_lens_epoch", 0)),
+		str(gs.era.name) if gs != null and gs.era != null else "unknown_era"
+	]
+
 func _resident_main_tab_renderer_deck_for_actor(
 	actor_id: int
 ) -> Dictionary:
@@ -200104,7 +200131,7 @@ func _resident_main_tab_renderer_deck_for_actor(
 		)
 	).strip_edges()
 	var current_lens_key: String = (
-		_world_seed_ui_lens_key()
+		_resident_renderer_lens_key()
 	)
 
 	if (
@@ -200678,7 +200705,7 @@ func _queue_resident_main_tab_renderer_deck_prewarm(
 		deck = {
 			"actor_id": actor_id,
 			"world_seed_ui_lens_key": (
-				_world_seed_ui_lens_key()
+				_resident_renderer_lens_key()
 			),
 			"world_year": (
 				int(gs.year)
@@ -200697,6 +200724,8 @@ func _queue_resident_main_tab_renderer_deck_prewarm(
 			{}
 		)
 	)
+
+	var previous_contracts := deck_contracts.duplicate(false)
 
 	for raw_surface_id in real_contracts.keys():
 		var surface_id: String = str(
@@ -200837,7 +200866,7 @@ func _queue_resident_main_tab_renderer_deck_prewarm(
 					)
 				)
 
-		if existing_hot:
+		if existing_hot and previous_contracts.get(surface_id) == contract:
 			continue
 
 		var revision: String = str(
@@ -200977,7 +201006,7 @@ func _service_resident_main_tab_renderer_deck_prewarm() -> void:
 			deck = {
 				"actor_id": actor_id,
 				"world_seed_ui_lens_key": (
-					_world_seed_ui_lens_key()
+					_resident_renderer_lens_key()
 				),
 				"world_year": (
 					int(gs.year)
@@ -201011,6 +201040,13 @@ func _service_resident_main_tab_renderer_deck_prewarm() -> void:
 				panel
 			)
 		):
+			var preserve_surface_state: bool = (
+				gs != null and gs.player != null and gs.player.id == actor_id
+				and int(get_meta("resident_actor_renderer_deck_active_actor_id", -1)) == actor_id
+			)
+			var was_visible := panel.visible
+			var previous_mouse_filter := panel.mouse_filter
+			var previous_process_mode := panel.process_mode
 			match surface_id:
 				"relationships":
 					var relationships_panel:= (
@@ -201020,7 +201056,8 @@ func _service_resident_main_tab_renderer_deck_prewarm() -> void:
 					relationships_panel.render_contract(
 						contract
 					)
-					relationships_panel.hide_surface()
+					if not preserve_surface_state:
+						relationships_panel.hide_surface()
 
 				"school":
 					var school_panel:= (
@@ -201030,7 +201067,8 @@ func _service_resident_main_tab_renderer_deck_prewarm() -> void:
 					school_panel.render_contract(
 						contract
 					)
-					school_panel.hide_surface()
+					if not preserve_surface_state:
+						school_panel.hide_surface()
 
 				"activities":
 					var activities_panel:= (
@@ -201080,6 +201118,11 @@ func _service_resident_main_tab_renderer_deck_prewarm() -> void:
 						Node.PROCESS_MODE_INHERIT
 					)
 
+			if preserve_surface_state:
+				panel.visible = was_visible
+				panel.mouse_filter = previous_mouse_filter
+				panel.process_mode = previous_process_mode
+
 			deck [
 				surface_id
 			] = panel
@@ -201109,7 +201152,8 @@ func _service_resident_main_tab_renderer_deck_prewarm() -> void:
 					(
 						"resident_main_tab_renderer_progressive_"
 						+ surface_id
-					)
+					),
+					true
 				)
 
 	var actor_deck_hot: bool = (
@@ -201166,7 +201210,8 @@ func _service_resident_main_tab_renderer_deck_prewarm() -> void:
 		):
 			_activate_resident_main_tab_renderer_deck_for_actor(
 				actor_id,
-				"resident_main_tab_renderer_deck_prewarm_completed"
+				"resident_main_tab_renderer_deck_prewarm_completed",
+				true
 			)
 
 		EraLog.truth(
@@ -201487,7 +201532,8 @@ func _detach_actor_scoped_renderer_bindings_for_control_switch(
 	)
 func _activate_resident_main_tab_renderer_deck_for_actor(
 	actor_id: int,
-	source: String
+	source: String,
+	preserve_navigation: bool = false
 ) -> bool:
 	if actor_id <= 0:
 		return false
@@ -201620,18 +201666,26 @@ func _activate_resident_main_tab_renderer_deck_for_actor(
 
 
 
-	_detach_actor_scoped_renderer_bindings_for_control_switch(
-		actor_id,
-		"%s_progressive_pointer_swap"
-		% source
+	# A background refresh of the installed actor must not close their active tab.
+	var refreshing_installed_actor: bool = (
+		preserve_navigation and gs != null and gs.player != null
+		and gs.player.id == actor_id
+		and int(get_meta("resident_actor_renderer_deck_active_actor_id", -1)) == actor_id
 	)
+	if not refreshing_installed_actor:
+		_detach_actor_scoped_renderer_bindings_for_control_switch(
+			actor_id,
+			"%s_progressive_pointer_swap"
+			% source
+		)
 
 
 	if relationships_hot:
 		relationship_hub_panel = target_relationships
 		relationship_hub_panel_active_actor_id = actor_id
 
-		relationship_hub_panel.hide_surface()
+		if not refreshing_installed_actor:
+			relationship_hub_panel.hide_surface()
 
 		relationships_hub_active_section_id = str(
 			relationship_hub_panel.active_contract.get(
@@ -201659,7 +201713,8 @@ func _activate_resident_main_tab_renderer_deck_for_actor(
 		school_hub_panel = target_school
 		school_hub_active_actor_id = actor_id
 
-		school_hub_panel.hide_surface()
+		if not refreshing_installed_actor:
+			school_hub_panel.hide_surface()
 
 		school_hub_active_section_id = str(
 			school_hub_panel.active_contract.get(
@@ -201687,13 +201742,14 @@ func _activate_resident_main_tab_renderer_deck_for_actor(
 		activities_hub_panel = target_activities
 		activities_hub_active_actor_id = actor_id
 
-		activities_hub_panel.visible = false
-		activities_hub_panel.mouse_filter = (
-			Control.MOUSE_FILTER_IGNORE
-		)
-		activities_hub_panel.process_mode = (
-			Node.PROCESS_MODE_INHERIT
-		)
+		if not refreshing_installed_actor:
+			activities_hub_panel.visible = false
+			activities_hub_panel.mouse_filter = (
+				Control.MOUSE_FILTER_IGNORE
+			)
+			activities_hub_panel.process_mode = (
+				Node.PROCESS_MODE_INHERIT
+			)
 
 		activities_hub_active_section_id = str(
 			activities_hub_panel.active_contract.get(
@@ -201748,13 +201804,14 @@ func _activate_resident_main_tab_renderer_deck_for_actor(
 		career_hub_panel = target_career
 		career_hub_active_actor_id = actor_id
 
-		career_hub_panel.visible = false
-		career_hub_panel.mouse_filter = (
-			Control.MOUSE_FILTER_IGNORE
-		)
-		career_hub_panel.process_mode = (
-			Node.PROCESS_MODE_INHERIT
-		)
+		if not refreshing_installed_actor:
+			career_hub_panel.visible = false
+			career_hub_panel.mouse_filter = (
+				Control.MOUSE_FILTER_IGNORE
+			)
+			career_hub_panel.process_mode = (
+				Node.PROCESS_MODE_INHERIT
+			)
 
 		career_hub_active_section_id = str(
 			career_hub_panel.active_contract.get(
@@ -201792,13 +201849,14 @@ func _activate_resident_main_tab_renderer_deck_for_actor(
 		mod_menu_panel = target_mods
 		mod_menu_active_actor_id = actor_id
 
-		mod_menu_panel.visible = false
-		mod_menu_panel.mouse_filter = (
-			Control.MOUSE_FILTER_IGNORE
-		)
-		mod_menu_panel.process_mode = (
-			Node.PROCESS_MODE_INHERIT
-		)
+		if not refreshing_installed_actor:
+			mod_menu_panel.visible = false
+			mod_menu_panel.mouse_filter = (
+				Control.MOUSE_FILTER_IGNORE
+			)
+			mod_menu_panel.process_mode = (
+				Node.PROCESS_MODE_INHERIT
+			)
 
 		mod_menu_active_section_id = str(
 			mod_menu_panel.active_contract.get(
@@ -201964,11 +202022,12 @@ func _activate_resident_main_tab_renderer_deck_for_actor(
 			)
 		)
 
-	_apply_main_tab_press_frame_nav_state(
-		"life",
-		"%s_actor_renderer_progressive_pointer_swap"
-		% source
-	)
+	if not refreshing_installed_actor:
+		_apply_main_tab_press_frame_nav_state(
+			"life",
+			"%s_actor_renderer_progressive_pointer_swap"
+			% source
+		)
 
 	EraLog.truth(
 		"ERALIFE_MAIN_TAB_PROGRESSIVE_POINTER_TRUTH"
@@ -206531,6 +206590,10 @@ func _on_relationship_profile_popup_back_pressed() -> void:
 
 	_hide_relationship_profile_popup()
 
+	if return_context == "school_hub":
+		_open_main_tab_zero_frame_door("school", "school_profile_back")
+		return
+
 	if return_context == "career_coworkers":
 		_show_career_coworkers_panel(
 			return_coworker_ids
@@ -206667,6 +206730,10 @@ func _relationship_profile_family_relation_fallback(target: Person) -> String:
 	return ""
 
 func _try_befriend_target(target: Person) -> Dictionary:
+	var authority := _ensure_relationships_hub_contract_engine()
+	if gs == null or gs.player == null or authority == null or authority.friendship_action_for_pair(gs.player, target) != "Befriend":
+		return {"success": false, "text": "That person is not available for a new friendship.",
+			"popup_title": "Befriend", "popup_text": "That person is not available for a new friendship."}
 	if target == null or gs.player == null:
 		return {
 			"success": false,
@@ -206742,6 +206809,7 @@ func _try_befriend_target(target: Person) -> Dictionary:
 		if player.id not in target.friends:
 			target.friends.append(player.id)
 		player.satisfaction = clamp(int(player.satisfaction) + 4, 0, 100)
+		_friendship_changed(player.id, target.id)
 		return {
 			"success": true,
 			"text": "I befriended %s %s." % [target.first_name, target.last_name],
@@ -206759,6 +206827,45 @@ func _try_befriend_target(target: Person) -> Dictionary:
 		"popup_text": "You tried to befriend %s %s, but they refused." % [target.first_name, target.last_name],
 		"popup_footer": "Tap anywhere to continue."
 	}
+
+
+func _try_unfriend_target(target: Person) -> Dictionary:
+	var authority := _ensure_relationships_hub_contract_engine()
+	if gs == null or gs.player == null or authority == null or authority.friendship_action_for_pair(gs.player, target) != "Unfriend":
+		return {"success": false, "text": "That friendship is no longer available to change.",
+			"popup_title": "Unfriend", "popup_text": "That friendship is no longer available to change."}
+	var result := RelationshipsSceneSupport._unfriend_target(gs, target)
+	if bool(result.get("success", false)):
+		_friendship_changed(gs.player.id, target.id)
+	return result
+
+
+func _friendship_changed(actor_id: int, target_id: int) -> void:
+	if gs.scenario_runtime_contract_engine != null:
+		gs.scenario_runtime_contract_engine.invalidate_life_story_admission(actor_id)
+	call_deferred("_refresh_friendship_profile_after_action", actor_id, target_id)
+
+
+func _refresh_friendship_profile_after_action(actor_id: int, target_id: int) -> void:
+	if gs == null or gs.player == null or gs.player.id != actor_id:
+		return
+	var target := gs.get_npc_by_id(target_id)
+	var authority := _ensure_relationships_hub_contract_engine()
+	if target == null or authority == null:
+		return
+	var cache: Dictionary = get_meta("relationship_profile_contract_by_target", {}).duplicate(false)
+	var previous: Dictionary = cache.get(str(target_id), {})
+	var contract := authority.emit_profile_contract(gs.player, target, {
+		"projection_read_only": true, "profile_switch_packet_resolution_forbidden": true,
+		"switch_packet": previous.get("switch_packet", {})
+	})
+	if not bool(contract.get("success", false)):
+		return
+	cache[str(target_id)] = contract
+	set_meta("relationship_profile_contract_by_target", cache)
+	# The result owns the modal until dismissed. Its return route reads this cache.
+	if is_instance_valid(relationship_profile_panel) and relationship_profile_panel.active_target_id == target_id and relationship_profile_popup_open and not action_result_popup_open:
+		relationship_profile_panel.open_contract(contract)
 
 
 func _relationship_profile_surface_action_contract() -> Dictionary:
@@ -207678,9 +207785,13 @@ func _make_relationship_browser_target_button(npc: Person, npc_id: int, section:
 
 	btn.pressed.connect(_on_relationship_browser_target_pressed.bind(npc_id))
 	return btn
-func _on_relationship_browser_action_pressed(action_id: String, preferred_target_id: int = -1) -> void:
-	if gs == null:
+func _on_relationship_browser_action_pressed(action_id: String, preferred_target_id: int = -1, expected_actor_id: int = -1) -> void:
+	if gs == null or gs.player == null:
 		return
+	if expected_actor_id >= 0 and expected_actor_id != int(gs.player.id):
+		return
+	if expected_actor_id < 0:
+		expected_actor_id = int(gs.player.id)
 
 	if not _global_intent_commit_scope_active():
 		_express_global_ui_intent({
@@ -207691,7 +207802,8 @@ func _on_relationship_browser_action_pressed(action_id: String, preferred_target
 			"legacy_callback": "_on_relationship_browser_action_pressed",
 			"legacy_args": [
 				action_id,
-				preferred_target_id
+				preferred_target_id,
+				expected_actor_id
 			],
 			"target": {
 				"route_kind": "main_scene_legacy_callback",
@@ -207707,7 +207819,8 @@ func _on_relationship_browser_action_pressed(action_id: String, preferred_target
 			"legacy_callback": "_on_relationship_browser_action_pressed",
 			"legacy_args": [
 				action_id,
-				preferred_target_id
+				preferred_target_id,
+				expected_actor_id
 			]
 		})
 		return
@@ -207874,7 +207987,7 @@ func _on_relationship_browser_action_pressed(action_id: String, preferred_target
 		"Befriend":
 			result = _try_befriend_target(target)
 		"Unfriend":
-			result = RelationshipsSceneSupport._unfriend_target(gs, target)
+			result = _try_unfriend_target(target)
 		"Ask Out":
 			if gs.relationship_activities_engine != null:
 				result = gs.relationship_activities_engine.ask_out(target)
@@ -207988,7 +208101,6 @@ func _on_relationship_browser_action_pressed(action_id: String, preferred_target
 		_commit_relationship_control_switch_to_life_diary(result, result_text)
 		return
 
-	_append_text_to_diary(result_text, false)
 	_append_text_to_diary(result_text, false)
 	_prime_relationship_action_result_handoff(target)
 
@@ -212314,6 +212426,7 @@ func _request_school_hub_panel_contract(
 	var panel: SchoolHubPanel = _ensure_school_hub_panel()
 
 	if not contract.is_empty():
+		school_hub_active_actor_id = actor.id
 		school_hub_active_section_id = str(
 			contract.get(
 				"active_section_id",
@@ -212324,6 +212437,18 @@ func _request_school_hub_panel_contract(
 		panel.render_contract(
 			contract
 		)
+		# Keep the resident renderer and checkpoint projections on the same packet.
+		var actor_key := str(actor.id)
+		var deck: Dictionary = _resident_main_tab_renderer_deck_for_actor(actor.id)
+		if not deck.is_empty():
+			var contracts: Dictionary = ValueSceneSupport._safe_dictionary(deck.get("contracts", {})).duplicate(false)
+			contracts["school"] = contract.duplicate(false)
+			deck["contracts"] = contracts
+			deck["school"] = panel
+			resident_main_tab_renderer_deck_by_actor[actor_key] = deck
+		var cached: Dictionary = ValueSceneSupport._safe_dictionary(get_meta("resident_main_tab_surface_contracts", {})).duplicate(false)
+		cached["school"] = contract.duplicate(false)
+		set_meta("resident_main_tab_surface_contracts", cached)
 
 	if reveal_surface:
 		panel.show_surface()
@@ -212601,16 +212726,43 @@ func _on_school_hub_panel_person_requested(
 	target_id: int,
 	_payload: Dictionary
 ) -> void:
+	if gs == null or gs.player == null or not is_instance_valid(school_hub_panel):
+		return
+	if int(school_hub_panel.active_contract.get("actor_id", -1)) != gs.player.id:
+		return
+	# Prepare only the selected person after the press frame. A school may have
+	# many cards, but each profile's actions still belong to the relationship owner.
+	call_deferred("_open_school_person_profile", gs, gs.player.id, target_id)
+
+
+func _open_school_person_profile(source_state: GameState, actor_id: int, target_id: int) -> void:
+	if gs != source_state or gs == null or gs.player == null or gs.player.id != actor_id or current_panel != "school":
+		return
 	var target: Person = (
 		_relationship_profile_resolve_target_for_ui(
 			target_id,
 			true
 		)
 	)
+	if target == null:
+		return
+	var authority := _ensure_relationships_hub_contract_engine()
+	if authority == null:
+		return
+	var profile_contract := authority.emit_profile_contract(gs.player, target, {
+		"projection_read_only": true, "profile_switch_packet_resolution_forbidden": true
+	})
+	if not bool(profile_contract.get("success", false)):
+		return
+	var cache: Dictionary = ValueSceneSupport._safe_dictionary(get_meta("relationship_profile_contract_by_target", {})).duplicate(false)
+	cache[str(target_id)] = profile_contract.duplicate(false)
+	set_meta("relationship_profile_contract_by_target", cache)
 
 	_on_relationship_hub_full_profile_pressed(
 		target_id,
-		target
+		target,
+		profile_contract,
+		"school_hub"
 	)
 
 

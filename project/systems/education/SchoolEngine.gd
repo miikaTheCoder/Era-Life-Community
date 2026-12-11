@@ -1729,6 +1729,11 @@ func attend_school_year(person: Person) -> Dictionary:
 	if not _is_school_visible_age(person):
 		return { "success": false, "text": "I am no longer school-aged."}
 
+	# Visible age-up also runs without the legacy yearly school listener.
+	# Complete the same guardian-owned plan here before checking attendance.
+	if _is_minor_school_actor(person) and not enrollment.has(person.id):
+		_commit_minor_school_stage_entry_if_due(person, "school_engine.attend_school_year")
+
 	if not enrollment.has(
 		person.id
 	):

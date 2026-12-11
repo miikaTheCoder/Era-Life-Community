@@ -38,6 +38,13 @@ var runtime_scan_automatic_reports: Array = []
 var life_story_engine: Variant = null
 var life_story_service_signature: String = ""
 
+func invalidate_life_story_admission(actor_id: int) -> void:
+	# A new relationship can make a story eligible without advancing the year.
+	# Normal simulation servicing still enforces loading, cooldown and active caps.
+	if gs != null and gs.player != null and int(gs.player.id) == actor_id:
+		life_story_service_signature = ""
+
+
 func service_life_stories() -> Dictionary:
 	if gs == null or gs.player == null or not gs.player.alive or gs.player.age < 8:
 		return {}

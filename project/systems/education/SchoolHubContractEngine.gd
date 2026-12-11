@@ -102,6 +102,7 @@ func emit_hub_contract(
 		cached ["requested_at_ms"] = int(
 			Time.get_ticks_msec()
 		)
+		_store_contract(signature, cached)
 		last_report = cached.duplicate(false)
 		return cached.duplicate(false)
 
@@ -2093,6 +2094,19 @@ func _store_contract(
 	hub_contract_cache [
 		signature
 	] = contract.duplicate(false)
+	# Continue and actor switching consume this resident contract registry.
+	# Publish current school truth there whenever the domain produces a packet.
+	var actor_id: int = int(contract.get("actor_id", -1))
+	if gs != null and actor_id > 0:
+		var by_actor := _dict(gs.scenario_state.get("resident_main_tab_surface_contracts_by_actor", {})).duplicate(false)
+		var actor_contracts := _dict(by_actor.get(str(actor_id), {})).duplicate(false)
+		actor_contracts["school"] = contract.duplicate(false)
+		by_actor[str(actor_id)] = actor_contracts
+		gs.scenario_state["resident_main_tab_surface_contracts_by_actor"] = by_actor
+		if gs.player != null and gs.player.id == actor_id:
+			var current_contracts := _dict(gs.scenario_state.get("resident_main_tab_surface_contracts", {})).duplicate(false)
+			current_contracts["school"] = contract.duplicate(false)
+			gs.scenario_state["resident_main_tab_surface_contracts"] = current_contracts
 
 	while hub_contract_cache.size() > MAX_CACHE_SIZE:
 		var keys: Array = hub_contract_cache.keys()

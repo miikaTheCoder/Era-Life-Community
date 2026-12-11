@@ -12,7 +12,7 @@ python3 scripts/code_map.py --symbols checkpoint restore
 python3 scripts/code_map.py --symbols MainScene _ready
 ```
 
-377 scripts; 927,677 source lines.
+377 scripts; 927,983 source lines.
 
 ## Largest files
 
@@ -20,12 +20,12 @@ These remain refactoring candidates; line count is a navigation aid, not a quali
 
 | Script | Lines | Functions |
 | --- | ---: | ---: |
-| [MainScene.gd](../project/scenes/MainScene.gd) | 228,008 | 3109 |
+| [MainScene.gd](../project/scenes/MainScene.gd) | 228,160 | 3115 |
 | [GameState.gd](../project/core/state/GameState.gd) | 23,381 | 337 |
-| [RelationshipsHubContractEngine.gd](../project/systems/relationships/RelationshipsHubContractEngine.gd) | 16,662 | 147 |
+| [RelationshipsHubContractEngine.gd](../project/systems/relationships/RelationshipsHubContractEngine.gd) | 16,692 | 148 |
 | [BendingEngine.gd](../project/systems/supernatural/bending/BendingEngine.gd) | 15,788 | 369 |
 | [StickFighterMiniGameProvider.gd](../project/systems/minigames/StickFighterMiniGameProvider.gd) | 13,025 | 107 |
-| [SchoolEngine.gd](../project/systems/education/SchoolEngine.gd) | 12,940 | 205 |
+| [SchoolEngine.gd](../project/systems/education/SchoolEngine.gd) | 12,945 | 205 |
 | [GameStateContractEngine.gd](../project/core/state/GameStateContractEngine.gd) | 12,452 | 183 |
 | [RealityResidencyManager.gd](../project/systems/realities/RealityResidencyManager.gd) | 11,622 | 56 |
 | [CrownHubContractEngine.gd](../project/systems/politics/CrownHubContractEngine.gd) | 11,594 | 87 |
@@ -85,7 +85,7 @@ These remain refactoring candidates; line count is a navigation aid, not a quali
 | [BinarySaveEngine.gd](../project/core/persistence/BinarySaveEngine.gd) | BinarySaveEngine | 12 |
 | [Compression.gd](../project/core/persistence/Compression.gd) | Compression | 7 |
 | [CrossDeviceContinuitySyncLayer.gd](../project/core/persistence/CrossDeviceContinuitySyncLayer.gd) | CrossDeviceContinuitySyncLayer | 14 |
-| [GameStateSerializationRuntime.gd](../project/core/persistence/GameStateSerializationRuntime.gd) | GameStateSerializationRuntime | 49 |
+| [GameStateSerializationRuntime.gd](../project/core/persistence/GameStateSerializationRuntime.gd) | GameStateSerializationRuntime | 50 |
 | [RealityCheckpointContractEngine.gd](../project/core/persistence/RealityCheckpointContractEngine.gd) | RealityCheckpointContractEngine | 13 |
 | [RealitySnapshotContractEngine.gd](../project/core/persistence/RealitySnapshotContractEngine.gd) | RealitySnapshotContractEngine | 16 |
 | [ReplayContractEngine.gd](../project/core/persistence/ReplayContractEngine.gd) | ReplayContractEngine | 17 |
@@ -111,7 +111,7 @@ These remain refactoring candidates; line count is a navigation aid, not a quali
 | --- | --- | ---: |
 | [GameState.gd](../project/core/state/GameState.gd) | GameState | 337 |
 | [GameStateContractEngine.gd](../project/core/state/GameStateContractEngine.gd) | GameStateContractEngine | 183 |
-| [GameStateHydrationRuntime.gd](../project/core/state/GameStateHydrationRuntime.gd) | GameStateHydrationRuntime | 81 |
+| [GameStateHydrationRuntime.gd](../project/core/state/GameStateHydrationRuntime.gd) | GameStateHydrationRuntime | 82 |
 
 ## project/data
 
@@ -184,7 +184,7 @@ These remain refactoring candidates; line count is a navigation aid, not a quali
 
 | Script | Global class | Functions |
 | --- | --- | ---: |
-| [MainScene.gd](../project/scenes/MainScene.gd) | - | 3109 |
+| [MainScene.gd](../project/scenes/MainScene.gd) | - | 3115 |
 | [MobileBoot.gd](../project/scenes/MobileBoot.gd) | - | 2 |
 
 ## project/systems/activities
@@ -355,7 +355,7 @@ These remain refactoring candidates; line count is a navigation aid, not a quali
 | [ScenarioEngine.gd](../project/systems/narrative/ScenarioEngine.gd) | ScenarioEngine | 190 |
 | [ScenarioPopupContractEngine.gd](../project/systems/narrative/ScenarioPopupContractEngine.gd) | ScenarioPopupContractEngine | 18 |
 | [ScenarioResolver.gd](../project/systems/narrative/ScenarioResolver.gd) | ScenarioResolver | 10 |
-| [ScenarioRuntimeContractEngine.gd](../project/systems/narrative/ScenarioRuntimeContractEngine.gd) | ScenarioRuntimeContractEngine | 28 |
+| [ScenarioRuntimeContractEngine.gd](../project/systems/narrative/ScenarioRuntimeContractEngine.gd) | ScenarioRuntimeContractEngine | 29 |
 | [WorldChronicleEngine.gd](../project/systems/narrative/WorldChronicleEngine.gd) | WorldChronicleEngine | 8 |
 | [WorldFeedEngine.gd](../project/systems/narrative/WorldFeedEngine.gd) | WorldFeedEngine | 30 |
 
@@ -443,7 +443,7 @@ These remain refactoring candidates; line count is a navigation aid, not a quali
 | [RelationshipActivitiesEngine.gd](../project/systems/relationships/RelationshipActivitiesEngine.gd) | RelationshipActivitiesEngine | 141 |
 | [RelationshipEngine.gd](../project/systems/relationships/RelationshipEngine.gd) | RelationshipEngine | 21 |
 | [RelationshipGraphContractEngine.gd](../project/systems/relationships/RelationshipGraphContractEngine.gd) | RelationshipGraphContractEngine | 43 |
-| [RelationshipsHubContractEngine.gd](../project/systems/relationships/RelationshipsHubContractEngine.gd) | RelationshipsHubContractEngine | 147 |
+| [RelationshipsHubContractEngine.gd](../project/systems/relationships/RelationshipsHubContractEngine.gd) | RelationshipsHubContractEngine | 148 |
 | [RomanceContractEngine.gd](../project/systems/relationships/RomanceContractEngine.gd) | RomanceContractEngine | 67 |
 | [SocialGraphEngine.gd](../project/systems/relationships/SocialGraphEngine.gd) | SocialGraphEngine | 12 |
 

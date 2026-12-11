@@ -5934,7 +5934,7 @@ func emit_profile_contract(
 
 
 	var signature: String = (
-		"%d:%d:%d:%d:%d:%d:%d:%d:%d:%s:%s:%s:%s:%s"
+		"%d:%d:%d:%d:%d:%d:%d:%d:%d:%s:%s:%s:%s:%s:%d:%s"
 		% [
 			actor_id,
 			target_id,
@@ -5955,7 +5955,9 @@ func emit_profile_contract(
 			stat_context_signature,
 			str(
 				projection_read_only
-			)
+			),
+			int(actor.age),
+			friendship_action_for_pair(actor, target)
 		]
 	)
 	var cached: Dictionary = _shallow_dictionary(
@@ -12595,6 +12597,24 @@ func _profile_lines_for_target(
 
 	return lines
 
+# Both the profile and commit path use current relationship facts. Cached labels
+# are presentation only and must not grant an action after the life has changed.
+func friendship_action_for_pair(actor: Person, target: Person) -> String:
+	if not _person_is_canonically_living(actor) or not _person_is_canonically_living(target):
+		return ""
+	if actor.id <= 0 or target.id <= 0 or actor.id == target.id or actor.age < 8:
+		return ""
+	if _id_in_array(_safe_person_id_array(actor, "friends"), int(target.id)):
+		return "Unfriend"
+	if _relationship_label_for_pair(actor, target) not in ["Stranger", "Ex"]:
+		return ""
+	if _relationship_label_for_pair(target, actor) not in ["Stranger", "Ex", "Friend"]:
+		return ""
+	if _id_in_array(_in_law_ids(actor), target.id) or _id_in_array(_in_law_ids(target), actor.id):
+		return ""
+	return "Befriend"
+
+
 func _profile_actions_for_target(
 	actor: Person,
 	target: Person,
@@ -12611,6 +12631,16 @@ func _profile_actions_for_target(
 	var actor_can_speak: bool = (
 		int(actor.age) >= 2
 	)
+	var friendship_action := friendship_action_for_pair(actor, target)
+	if friendship_action != "":
+		actions.append({
+			"id": friendship_action, "action_id": friendship_action,
+			"label": friendship_action, "section": "relationship",
+			"target_id": int(target.id), "enabled": true,
+			"ui_is_expression_only": true, "age_capability_validated": true
+		})
+		seen_action_ids[friendship_action.to_lower()] = true
+
 
 
 

@@ -918,8 +918,9 @@ func runtime_tick(
 
 	# Story admission and deadlines run in simulation servicing, never a viewer
 	# getter. The runtime services each controlled actor/year only once.
+	var life_story_report: Dictionary = {}
 	if gs != null and gs.scenario_runtime_contract_engine != null:
-		gs.scenario_runtime_contract_engine.service_life_stories()
+		life_story_report = gs.scenario_runtime_contract_engine.service_life_stories()
 
 	var runtime_report: Dictionary = {}
 
@@ -1053,6 +1054,7 @@ func runtime_tick(
 			resident_payload.is_empty()
 			or baseline_authored_truth
 			or relationship_authored_truth
+			or int(life_story_report.get("surfaced", 0)) > 0
 			or runtime_structural_truth_changed
 		)
 	)
@@ -1191,6 +1193,7 @@ func runtime_tick(
 		)
 	)
 
+	changed_count += int(life_story_report.get("surfaced", 0))
 	if baseline_authored_truth:
 		changed_count += 1
 
@@ -1202,6 +1205,7 @@ func runtime_tick(
 		"actor_id": actor_id,
 		"changed": changed_count,
 		"runtime_report": runtime_report.duplicate(false),
+		"life_story_report": life_story_report.duplicate(false),
 		"birth_seed_report": birth_seed_report.duplicate(false),
 		"age_seed_report": age_seed_report.duplicate(false),
 		"relationship_seed_report": (

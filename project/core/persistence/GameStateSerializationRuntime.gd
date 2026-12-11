@@ -546,6 +546,44 @@ func _interactive_checkpoint_actor_ids(
 		for participant in venture.get("cast", {}).values():
 			queue.append(int(participant.get("id", -1)))
 
+	# A friendship is meaningful before it becomes the cast of an authored story.
+	for friend_id in gs.player.friends:
+		queue.append(int(friend_id))
+	# Retain a small existing school circle even before the first friendship.
+	# The compact save must reopen a class with people the player can meet.
+	if gs.school_engine != null and gs.school_engine.enrollment.has(gs.player.id):
+		var school = gs.school_engine
+		var enrollment: Dictionary = school.enrollment[gs.player.id]
+		var school_keys: Array[String] = []
+		if str(enrollment.get("mode", "")) == "dual":
+			for mode in ["era_school", "bending_school"]:
+				var school_name: String = str(enrollment.get(mode, "")).strip_edges()
+				if school_name != "":
+					school_keys.append(school._school_key(school_name, mode))
+		else:
+			school_keys.append(school._school_key(school._school_record_name(enrollment), str(enrollment.get("mode", "era_school"))))
+		# Interleave both schools so a large first roster cannot crowd out the second.
+		for circle in [{"members": school.school_rosters, "limit": 12}, {"members": school.school_teachers, "limit": 4}]:
+			var rosters: Array = []
+			var longest_roster := 0
+			for school_key in school_keys:
+				var roster: Array = circle.members.get(school_key, [])
+				rosters.append(roster)
+				longest_roster = maxi(longest_roster, roster.size())
+			var retained: Dictionary = {}
+			for roster_index in range(longest_roster):
+				for roster in rosters:
+					if roster_index >= roster.size():
+						continue
+					var member_id := int(roster[roster_index])
+					if member_id > 0 and member_id != gs.player.id and not retained.has(member_id):
+						retained[member_id] = true
+						queue.append(member_id)
+						if retained.size() >= int(circle.limit):
+							break
+				if retained.size() >= int(circle.limit):
+					break
+
 	while (
 		not queue.is_empty()
 		and out.size() < maxi(
@@ -648,6 +686,15 @@ func _interactive_checkpoint_scenario_capsule(
 		var actor_id: int = int(raw_actor_id)
 		if actor_id > 0:
 			switch_actor_keys [str(actor_id)] = true
+
+	# School plans belong to the same saved children, not the whole population.
+	var school_plans: Dictionary = gs.scenario_state.get("school_engine_minor_stage_plan_state_v1", {})
+	var saved_school_plans: Dictionary = {}
+	for actor_key in switch_actor_keys:
+		if school_plans.has(actor_key):
+			saved_school_plans[actor_key] = school_plans[actor_key].duplicate(true)
+	if not saved_school_plans.is_empty():
+		capsule["school_engine_minor_stage_plan_state_v1"] = saved_school_plans
 
 	# Preserve the visible diary for saved actors without serializing every
 	# resident NPC's history or UI caches.
@@ -926,6 +973,32 @@ func _collect_engine_registry_sections() -> Dictionary:
 	return registry
 
 
+func _school_checkpoint_state(actor_ids: Array) -> Dictionary:
+	if gs.school_engine == null:
+		return {}
+	var selected := {}
+	var enrollment := {}
+	for actor_id in actor_ids:
+		selected[int(actor_id)] = true
+		if gs.school_engine.enrollment.has(int(actor_id)):
+			enrollment[int(actor_id)] = gs.school_engine.enrollment[int(actor_id)].duplicate(true)
+	var result := {"school_enrollment": enrollment}
+	# Compact saves retain known people. Do not retain dangling classmate IDs
+	# that could later identify a different person in a reconstructed population.
+	for field in ["school_rosters", "school_teachers"]:
+		var scoped := {}
+		var source: Dictionary = gs.school_engine.get(field)
+		for school_key in source:
+			var members: Array = []
+			for raw_id in source[school_key]:
+				if selected.has(int(raw_id)):
+					members.append(int(raw_id))
+			if not members.is_empty():
+				scoped[school_key] = members
+		result[field] = scoped
+	return result
+
+
 func _build_interactive_checkpoint_payload(
 	options: Dictionary = {}
 ) -> Dictionary:
@@ -1081,6 +1154,8 @@ func _build_interactive_checkpoint_payload(
 			)
 		}
 	}
+
+	payload.merge(_school_checkpoint_state(actor_ids))
 
 	if gs.bank_engine != null and scenario_capsule.has("family_businesses"):
 		var bank_owners: Array = []

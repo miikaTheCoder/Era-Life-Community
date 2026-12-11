@@ -197,3 +197,27 @@ or device verification is included in this task.
   Next for R17 is the ordinary full-lifetime route and a verified estate
   transfer. Additional test coverage can carry a bracketed name through
   cold Continue and exercise a delayed handoff with a fully ready destination.
+
+
+### R17 playable childhood, 2026-12-11
+
+Task: `codex/playable-childhood`, based on committed desktop `233dc84`.
+The ordinary full-catalog Narrative child reached ten without school enrollment,
+friendship or a Life Story. This slice restores the existing school and friendship
+route before adding content. The original dirty desktop and Portrait checkouts
+remain separate and preserved.
+
+Implementation covers guardian-owned school entry, Befriend/Unfriend on person
+profiles, same-year childhood story admission, one action diary entry, and compact
+save retention of school plans, attendance and existing classmates. Renderer
+lifetime corrections reuse the bounded fix from `codex/r17-playtest` at `1bbb44d`.
+The final 35-test Godot 4.4.1 suite and focused modal/navigation checks pass. The original naturally grown child
+now enters school at eleven, befriends a real classmate, sees the childhood story
+in Pending Situations, answers it and saves. Fresh-process Continue preserves the friend, school plan,
+attendance, retained classmate identities, story history and money.
+See [the loop tracker](LOOP.md) for the current gate and retained failure evidence.
+A fresh ordinary birth-to-age-eight route and separate-process Continue also pass.
+Council round 1 requested active-screen refresh and dual-school retention fixes;
+both are implemented with focused regressions and await a fresh council vote.
+Next: finish the council gate, then show actual school-year incidents in the diary. Full lifetime, inheritance, Portrait and browser acceptance
+remain open. Reconcile this record into Portrait during its coordinated port.

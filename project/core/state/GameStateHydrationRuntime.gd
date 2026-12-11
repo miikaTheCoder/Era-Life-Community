@@ -544,12 +544,29 @@ func hydrate_playable_from_payload(
 			] = false
 
 	return last_hydration_report.duplicate(false)
+
+
+func _restore_school_state_from_payload(data: Dictionary) -> void:
+	if gs == null or gs.school_engine == null:
+		return
+	# Missing fields in older saves leave the existing recovery path intact.
+	if data.has("school_enrollment"):
+		gs.school_engine.enrollment = _normalize_numeric_owner_keys(data.school_enrollment).duplicate(true)
+	if data.has("school_rosters"):
+		gs.school_engine.school_rosters = _safe_dictionary(data.school_rosters).duplicate(true)
+		gs.school_rosters = gs.school_engine.school_rosters
+	if data.has("school_teachers"):
+		gs.school_engine.school_teachers = _safe_dictionary(data.school_teachers).duplicate(true)
+
+
 func _restore_engine_registry_from_payload(data: Dictionary) -> void:
 	# Applies the "engine_registry" section written by
 	# GameStateSerializationRuntime._collect_engine_registry_sections(), plus the
 	# relationship graph and entity registry that carry pets.
 	if gs == null or typeof(data) != TYPE_DICTIONARY:
 		return
+
+	_restore_school_state_from_payload(data)
 
 	var engine_registry: Dictionary = _safe_dictionary(
 		data.get("engine_registry", {})
@@ -4663,6 +4680,8 @@ func _hydrate_entity_graph(data: Dictionary, phase_report: Dictionary, _options:
 	# carries them under "engine_registry" (plus the graph and entity registry at the
 	# top level); apply them back onto their engines here, alongside the other
 	# structural stores.
+	_restore_school_state_from_payload(data)
+
 	var engine_registry: Dictionary = _safe_dictionary(
 		data.get("engine_registry", {})
 	)
