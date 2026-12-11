@@ -55,6 +55,10 @@ chapters remember the same person. School plans, attendance and known classmates
 are retained through Save/Continue. When you control the parent, their school
 choice remains yours. Education availability still follows the world's rules.
 
+School-year diary entries include the attendance and incidents that actually
+happened, alongside other personal events. The annual summary does not reroll
+school experiences or execute their consequences a second time.
+
 ## Working on the code
 
 Agents: start with [AGENTS.md](AGENTS.md) and the

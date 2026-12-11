@@ -49,6 +49,13 @@ class TypedWorldFeedSpy:
 			}
 		]
 
+class SchoolYearSpy:
+	extends RefCounted
+	var attendance_calls := 0
+	func attend_school_year(_person) -> Dictionary:
+		attendance_calls += 1
+		return {"success": true, "text": "I attended Primary School.", "diary_lines": ["I attended Primary School.", "I helped a classmate with homework.", "I attended Primary School.", ""]}
+
 var failed := false
 
 func _check(ok: bool, message: String) -> void:
@@ -120,6 +127,7 @@ func _run() -> void:
 	var before: String = JSON.stringify(entries)
 	runtime._finalize_runtime_slice_session()
 	_check(JSON.stringify(state.life_diary_contract_engine.diary_entries_for_actor(71)) == before, "Finalizing a year twice duplicated its diary entry")
+	_test_school_year_diary()
 	# Finishing the last phase can consume the frame budget. The next frame
 	# must still finalize the year, even though there are no phases left.
 	state.scenario_state["loading_runtime"] = {"session_stage": "running", "completion_state": "running"}
@@ -215,3 +223,42 @@ func _run() -> void:
 	)
 	print("YEAR DIARY TESTS: ", "FAIL" if failed else "PASS")
 	quit(1 if failed else 0)
+
+func _test_school_year_diary() -> void:
+	var state := GameState.new()
+	state.player = Person.new()
+	state.player.id = 73
+	state.player.age = 10
+	state.player_id = 73
+	state.year = 2010
+	state.npcs = [state.player]
+	state.life_diary_contract_engine = LifeDiaryContractEngine.new(state)
+	var school := SchoolYearSpy.new()
+	state.school_engine = school
+	var runtime := AgeUpRuntimeEngine.new(state)
+	runtime.active_year_context = {"zero_frame_tail": true}
+	runtime.runtime_phase_walkers["player_phase_contract"] = {"micro_lane_cursor": 3}
+	runtime._step_player_phase_contract_walker()
+	var walker: Dictionary = runtime.runtime_phase_walkers["player_phase_contract"]
+	walker["micro_lane_cursor"] = 11
+	walker["events"] = [
+		{"type": "text", "event_name": "school_year_passed", "text": "Another school year passed.", "diary_scope": "player"},
+		{"type": "text", "text": "I helped a classmate with homework.", "diary_scope": "player"},
+		{"type": "text", "text": "My friend visited after school.", "diary_scope": "player"},
+	]
+	runtime.runtime_phase_walkers["player_phase_contract"] = walker
+	runtime._step_player_phase_contract_walker()
+	var result: Dictionary = state.scenario_state.get("post_runtime_result", {})
+	var text: String = str(result.get("text", ""))
+	_check(text.contains("I attended Primary School.") and text.contains("I helped a classmate with homework.") and text.contains("My friend visited after school."), "Year result dropped real school or independent personal experiences")
+	_check(not text.contains("Another school year passed.") and text.count("I attended Primary School.") == 1 and text.count("I helped a classmate with homework.") == 1, "School diary duplicated experiences or kept the generic fallback")
+	_check(school.attendance_calls == 1 and result.get("events", []).size() == 3, "Presenting school detail reran attendance or inserted duplicate executable events")
+	runtime._finalize_runtime_slice_session()
+	var saved: String = JSON.stringify(state.life_diary_contract_engine.diary_entries_for_actor(73))
+	_check(saved.contains("I helped a classmate with homework."), "School result never reached the authoritative diary")
+	runtime._finalize_runtime_slice_session()
+	_check(JSON.stringify(state.life_diary_contract_engine.diary_entries_for_actor(73)) == saved, "Repeated finalization duplicated school diary detail")
+	# Older in-flight checkpoints without the new field retain the fallback.
+	runtime.runtime_phase_walkers["player_phase_contract"] = {"micro_lane_cursor": 11, "events": [walker.events[0]]}
+	runtime._step_player_phase_contract_walker()
+	_check(str(state.scenario_state.get("post_runtime_result", {}).get("text", "")).contains("Another school year passed."), "Missing school detail removed the legacy fallback")

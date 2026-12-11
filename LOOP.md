@@ -12,8 +12,8 @@ checkouts are preserved. Their unpublished corrections are outside this diff.
   profile friendship actions, reciprocal identities, one diary result, same-year
   story admission, and save/Continue. No fabricated friends or forced eligibility
   in the natural playtest. Round budget used: 2/3.
-- [ ] M2: Show actual school experiences in the yearly diary.
-  Status: in progress after M1 approval. The repaired natural life attends school from
+- [x] M2: Show actual school experiences in the yearly diary.
+  Status: approved in final cumulative council, M2 round 1 of 3. The repaired natural life attends school from
   age six, but its yearly diary still says only "Another school year passed."
   Attendance and authored incidents already run in SchoolEngine and are discarded
   by the annual result producer. Carry those real results into the diary without
@@ -113,3 +113,35 @@ PASS 8/10 (both blockers resolved with regressions). Exact diff SHA256:
 Final combined suite: 35 unique passes, zero failures. M1 uses two of three rounds.
 M2 now carries existing school attendance and incidents into the annual diary;
 its final review will assess both milestones together. No PR or merge yet.
+
+M2 implementation uses the existing school report and annual diary owner. It adds
+copied diary lines to the attendance result, carries them through the current year
+walker, deduplicates visible text, and omits only the identified generic school
+fallback when concrete detail exists. Executable events and narrative memories
+are not replayed. Older walkers without the field keep their fallback. Focused
+school/diary regressions pass in `headless-3i5dqefm`; full regressions and a real
+age-eight save -> age-nine -> save/Continue check are in progress.
+
+M2 final regression evidence: 35/35 PASS, combining the two focused tests in
+`m2-focused.log` with the remaining 33 isolated tests in `full-suite-m2-parallel.log`.
+Structure, generated code map and diff checks pass. The actual age-nine journal
+records "I attended Scribe School." and "A student whispered that my family name
+carried weight." instead of the generic fallback. Graphical age-up and binary save
+pass in `diary-m2/diary-year9.log`; all latest diary text is checked against the
+rendered journal by the existing desktop harness. The screenshot remains scrolled
+to the beginning of the journal, so it alone does not establish the latest text.
+Separate-process Continue verification is recorded in `diary-m2/diary-cold.log`.
+
+Final cumulative ruling: APPROVED, M1 + M2. Security (GPT-6 Astra) PASS 8/10:
+existing authority and persistence boundaries preserved; school text is copied
+without replaying effects. UI/UX (GPT-6.1 Sol) PASS 8/10: connected School/profile/
+friend/story journey and meaningful annual feedback, with accessible-control and
+wording follow-ups. Technical (GPT-6 Astra) PASS 8/10: owner reuse, deduplication,
+legacy walker fallback and both prior blockers verified. All three independently
+reviewed cumulative SHA256 `baf44e72845e125111c2943cae09b5811d26efcffb89f4a7a3b286572471f427`.
+Only administrative status updates follow that review; production and test files
+match its manifest. Both milestones are checked off. Rounds used: M1 2, M2 1;
+three consultations total. No additional milestone is selected in this time box.
+The final 35 regressions and real age-nine cold Continue pass. Next: review the
+open, unmerged task PR, then investigate the recorded annual stall and continue
+R17 ordinary lifetime/succession verification. No merge or release is authorized.

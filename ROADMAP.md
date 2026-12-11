@@ -218,6 +218,11 @@ attendance, retained classmate identities, story history and money.
 See [the loop tracker](LOOP.md) for the current gate and retained failure evidence.
 A fresh ordinary birth-to-age-eight route and separate-process Continue also pass.
 Council round 1 requested active-screen refresh and dual-school retention fixes;
-both are implemented with focused regressions and await a fresh council vote.
-Next: finish the council gate, then show actual school-year incidents in the diary. Full lifetime, inheritance, Portrait and browser acceptance
+both passed a fresh unanimous council review at 8/10 per member.
+M2 carries already committed school attendance and incidents into the yearly diary,
+retaining other personal events and preventing duplicate entries. Focused checks
+pass, and graphical age-nine save/cold Continue preserves the actual school diary.
+The final cumulative council approves M1 + M2, all three members PASS 8/10.
+Next: review the unmerged task PR, investigate the retained annual stall, then
+continue ordinary lifetime play. Full lifetime, inheritance, Portrait and browser acceptance
 remain open. Reconcile this record into Portrait during its coordinated port.

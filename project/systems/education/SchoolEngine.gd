@@ -1822,7 +1822,7 @@ func attend_school_year(person: Person) -> Dictionary:
 		gs.narrative_engine.log_event(person, { "type": "text", "text": line})
 
 	sync_person_school_fields(person)
-	return { "success": true, "text": lines.pick_random()}
+	return { "success": true, "text": lines.pick_random(), "diary_lines": lines.duplicate()}
 func _advance_postsecondary_record_for_year(person: Person, rec: Dictionary) -> void:
 	if person == null:
 		return

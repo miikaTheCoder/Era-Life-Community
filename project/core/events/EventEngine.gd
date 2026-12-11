@@ -20,6 +20,7 @@ func generate_year_events(person):
 				"type": "text",
 				"text": "Another school year passed.",
 				"player_text": "Another school year passed.",
+				"event_name": "school_year_passed",
 				"source": "event_engine",
 				"category": "school",
 				"diary_scope": "player"

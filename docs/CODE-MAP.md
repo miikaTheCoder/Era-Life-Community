@@ -12,7 +12,7 @@ python3 scripts/code_map.py --symbols checkpoint restore
 python3 scripts/code_map.py --symbols MainScene _ready
 ```
 
-377 scripts; 927,983 source lines.
+377 scripts; 927,995 source lines.
 
 ## Largest files
 

@@ -53,6 +53,7 @@ func _run() -> void:
 	# runtime without the legacy yearly school listener.
 	var report: Dictionary = school.attend_school_year(state.player)
 	_check(bool(report.get("success", false)), "First ordinary school year failed: " + str(report))
+	_check(not report.get("diary_lines", []).is_empty() and report.get("text", "") in report.get("diary_lines", []), "School did not return its already committed experiences for the yearly diary")
 	_check(school.enrollment.has(1), "Guardian-owned school entry was not committed")
 	if school.enrollment.has(1):
 		_check(int(school.enrollment[1].years_attended) == 1, "Entry did not attend exactly one year")

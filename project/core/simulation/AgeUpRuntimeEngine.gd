@@ -4680,7 +4680,8 @@ or visible_runtime_hot
 			if gs.career_engine != null:
 				gs.career_engine.update_career(player)
 			if gs.school_engine != null:
-				gs.school_engine.attend_school_year(player)
+				var school_result: Dictionary = gs.school_engine.attend_school_year(player)
+				state["school_diary_lines"] = school_result.get("diary_lines", []).duplicate() if bool(school_result.get("success", false)) else []
 			state ["micro_lane_cursor"] = 4
 			_set_phase_walker_state("player_phase_contract", state)
 			return _build_phase_step_result("player_phase_contract", lane_name, false, 4.0 / total_lanes)
@@ -4812,8 +4813,18 @@ or visible_runtime_hot
 			var final_opps: Array = _phase_state_array(state, "opps")
 			var diary_lines: Array = []
 			var seen_diary_lines: Dictionary = {}
+			# Attendance already committed its effects and memories. Present those
+			# exact results without sending them through event execution a second time.
+			for raw_line in _phase_state_array(state, "school_diary_lines"):
+				var school_line: String = str(raw_line).strip_edges()
+				if school_line != "" and not seen_diary_lines.has(school_line):
+					seen_diary_lines[school_line] = true
+					diary_lines.append("• %s" % school_line)
+			var has_school_detail: bool = not diary_lines.is_empty()
 
 			for raw_event in final_events:
+				if has_school_detail and typeof(raw_event) == TYPE_DICTIONARY and str(raw_event.get("event_name", "")) == "school_year_passed":
+					continue
 				if not _runtime_event_should_enter_life_diary(raw_event):
 					continue
 
